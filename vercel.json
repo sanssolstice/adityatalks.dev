@@ -1,0 +1,45 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/ideas",
+      "destination": "/writing/",
+      "permanent": false
+    },
+    {
+      "source": "/ideas/why-socratic-beats-explaining",
+      "destination": "/writing/why-socratic-beats-explaining/",
+      "permanent": true
+    },
+    {
+      "source": "/books/clrs",
+      "destination": "/writing/clrs/",
+      "permanent": true
+    },
+    {
+      "source": "/learning/gate-cs-foundations",
+      "destination": "/writing/gate-cs-foundations/",
+      "permanent": true
+    },
+    {
+      "source": "/projects",
+      "destination": "/about/#main",
+      "permanent": false
+    },
+    {
+      "source": "/projects/velocity",
+      "destination": "/about/#main",
+      "permanent": false
+    },
+    {
+      "source": "/contact",
+      "destination": "/about/",
+      "permanent": false
+    }
+  ]
+}

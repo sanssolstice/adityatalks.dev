@@ -1,0 +1,64 @@
+{
+  "featured": "why-socratic-beats-explaining",
+  "posts": [
+    {
+      "slug": "why-socratic-beats-explaining",
+      "title": "Why Being Asked the Right Question Teaches Faster Than Being Given the Right Answer",
+      "description": "What I remembered a week later, and why it changed how I think about a useful hint.",
+      "date": "2026-01-20",
+      "kind": "Note",
+      "paragraphs": [
+        "Every DSA platform I'd used explained the answer, then quizzed me on it. I could always follow the explanation. I could rarely reconstruct it a week later.",
+        "The pattern I kept noticing in myself: when someone made me sit with a question I couldn't immediately answer — actually sit with it, not skip ahead — the eventual answer stuck in a way explained answers never did. That observation is the reason Velocity's tutoring engine is built as a Socratic state machine instead of a content-delivery system. It's not a pedagogical trend I adopted; it's a question I couldn't stop noticing in my own learning."
+      ],
+      "archive": "This note describes an earlier iteration of Velocity, not its current feature set."
+    },
+    {
+      "slug": "gate-cs-foundations",
+      "title": "GATE CS Prep",
+      "description": "An August 2026 snapshot of how I was thinking about algorithms and CS theory.",
+      "date": "2026-08-01",
+      "kind": "Learning note",
+      "paragraphs": [
+        "Starting this properly, not casually — GATE CS in February 2027, with IISc and IIT Bombay/Madras MS-by-Research programs as the actual target, not just a score to clear."
+      ],
+      "archive": "This note is preserved as originally written. The exam and postgraduate plans reflect August 2026, not a current schedule."
+    },
+    {
+      "slug": "clrs",
+      "title": "Introduction to Algorithms",
+      "description": "Reading a textbook for a better question, not just a better answer.",
+      "date": "2026-07-01",
+      "kind": "Reading note",
+      "paragraphs": [
+        "Working through this properly for GATE prep, but reading it differently than I would have a year ago — every chapter I get through, I'm asking whether it changes how I'd structure Velocity's skill graph, not just whether I understand the algorithm."
+      ]
+    },
+    {
+      "slug": "why-relationships-over-folders",
+      "title": "Why This Site Is Built on Relationships, Not Folders",
+      "description": "A short note from an earlier version of this site about how ideas connect.",
+      "date": "2026-06-10",
+      "kind": "Site note",
+      "paragraphs": [
+        "Most personal sites organize content into folders — projects here, blog posts there — and call it a day. I didn't want that, because folders don't capture how ideas actually connect."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "slug": "offline",
+      "title": "OffLine",
+      "label": "Campus software",
+      "description": "A campus queue and booking project with separate student, staff and admin views.",
+      "url": "https://github.com/sanssolstice/OffLine"
+    },
+    {
+      "slug": "velocity",
+      "title": "Velocity",
+      "label": "In development",
+      "description": "A learning project exploring how to help students practise, get unstuck, and explain what they’ve learned.",
+      "url": "/writing/why-socratic-beats-explaining/"
+    }
+  ]
+}
