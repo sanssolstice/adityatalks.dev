@@ -16,7 +16,7 @@ function publicResumePdf(projects) {
  return pdf;
 }
 
-function render(data, css) {
+function render(data, css, brand) {
  const origin="https://adityatalks.dev", name="Aditya Talks", bio="A personal magazine about learning, making things, and changing my mind.";
  const email="adityasonikrb@outlook.com", gh="https://github.com/sanssolstice";
  const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -36,10 +36,10 @@ function render(data, css) {
   const full=title?`${title} · ${name}`:name;
   return `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(full)}</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#f8f5ef">
+<title>${e(full)}</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#F4F1EA">
 <link rel="canonical" href="${origin}${path}"><meta property="og:type" content="${path.startsWith("/writing/")&&path!=="/writing/"?"article":"website"}"><meta property="og:title" content="${e(full)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${origin}${path}">
-<link rel="alternate" type="application/rss+xml" title="${name}" href="/feed.xml"><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"></head>
-<body><a class="skip" href="#main">Skip to content</a><header><div class="wrap sitebar"><a class="wordmark" href="/">Aditya Talks<span>.</span></a><nav aria-label="Main navigation"><a href="/writing/"${tab==="writing"?' aria-current="page"':""}>Writing</a><a href="/about/"${tab==="about"?' aria-current="page"':""}>About</a></nav></div></header>
+<link rel="alternate" type="application/rss+xml" title="${name}" href="/feed.xml"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"></head>
+<body><a class="skip" href="#main">Skip to content</a><header><div class="wrap sitebar"><a class="wordmark" href="/"><img src="/logo.svg" alt="Aditya Talks" width="1380" height="264"></a><nav aria-label="Main navigation"><a href="/writing/"${tab==="writing"?' aria-current="page"':""}>Writing</a><a href="/about/"${tab==="about"?' aria-current="page"':""}>About</a></nav></div></header>
 <main id="main" class="wrap">${body}</main>
 <footer><div class="wrap"><p>Aditya Soni · Delhi · ${year}</p><p>${link("/feed.xml","RSS")} &nbsp; ${link(gh,"GitHub")} &nbsp; ${link("mailto:"+email,"Email")}</p></div></footer></body></html>`;
  }
@@ -61,7 +61,7 @@ function render(data, css) {
  out["404.html"]=layout({title:"Not found",description:"Page not found.",path:"/404",body:`<div class="reading"><h1>That page isn’t here.</h1><p>${link("/writing/","Browse the writing archive")}</p></div>`});
  out["resume.pdf"]=publicResumePdf(data.projects);
  out["style.css"]=css;
- out["mark.svg"]=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#245643"/><text x="32" y="46" text-anchor="middle" font-size="44" font-family="Georgia" fill="#f8f5ef">A</text></svg>`;
+ Object.assign(out,brand);
  out["robots.txt"]=`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`;
  const pages=["/","/writing/","/about/","/resume/",...byDate.map(url)];
  out["sitemap.xml"]=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(p=>`<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>\n`;
@@ -73,10 +73,11 @@ function validate(out) {
  const htmls=Object.entries(out).filter(([p])=>p.endsWith(".html"));
  for(const [p,h] of htmls){
   if((h.match(/<h1(?: |>)/g)||[]).length!==1||!h.includes('href="#main"')||!h.includes('id="main"'))throw Error("Heading/accessibility issue: "+p);
-  for(const [,href] of h.matchAll(/href="(\/[^"]*)"/g)){
+  for(const [,href] of h.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
    const target=href.endsWith("/")?href.slice(1)+"index.html":href.slice(1);
    if(!Object.hasOwn(out,target))throw Error(`Broken ${p}: ${href}`);
   }
+  if(!h.includes('src="/logo.svg"')||!h.includes('href="/mark.svg"')||!h.includes('href="/favicon.ico"')||!h.includes('href="/apple-touch-icon.png"'))throw Error("Missing brand assets: "+p);
   if(p.startsWith("writing/")&&p!=="writing/index.html"&&(h.match(/aria-label="Next read"/g)||[]).length!==1)throw Error("Missing next article: "+p);
  }
  if((out["index.html"].match(/<li>/g)||[]).length!==3) throw Error("Latest writing must have 3 posts");
@@ -85,7 +86,8 @@ function validate(out) {
 
 const data = JSON.parse(await readFile(new URL("content.json", import.meta.url), "utf8"));
 const css = await readFile(new URL("style.css", import.meta.url), "utf8");
-const output = render(data, css);
+const brand = Object.fromEntries(await Promise.all([["logo.svg","logo.svg"],["mark.svg","favicon.svg"],["favicon.ico","favicon.ico"],["apple-touch-icon.png","apple-touch-icon.png"]].map(async ([path, source]) => [path, await readFile(new URL("brand/"+source, import.meta.url))])));
+const output = render(data, css, brand);
 validate(output);
 if (!process.argv.includes("--check")) {
  const base = fileURLToPath(new URL("dist/", import.meta.url));
