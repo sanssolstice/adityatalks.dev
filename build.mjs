@@ -1,6 +1,8 @@
-import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { loadArticles, loadImages } from "./articles.mjs";
 
 function publicResumePdf(projects) {
  const ascii=s=>s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[‘’]/g,"'").replace(/[^\x20-\x7e]/g,"-").replace(/[\\()]/g,c=>"\\"+c);
@@ -16,14 +18,14 @@ function publicResumePdf(projects) {
  return pdf;
 }
 
-function render(data, css, brand) {
+function render(data, css, assets) {
  const origin="https://adityatalks.dev", name="Aditya Talks", bio="A personal magazine about learning, making things, and changing my mind.";
  const email="adityasonikrb@outlook.com", gh="https://github.com/sanssolstice";
  const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  const dateOk=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(new Date(s).getTime())&&new Date(s).toISOString().slice(0,10)===s;
  const all=data.posts;
- if (!Array.isArray(all)||all.length<2||new Set(all.map(x=>x.slug)).size!==all.length||!all.every(x=>slug.test(x.slug)&&dateOk(x.date)&&[x.kind,x.title,x.description].every(v=>typeof v==="string"&&v.trim())&&x.paragraphs?.length&&x.paragraphs.every(p=>typeof p==="string"&&p.trim()))) throw Error("Invalid or duplicate posts.");
+ if (!Array.isArray(all)||all.length<2||new Set(all.map(x=>x.slug)).size!==all.length||!all.every(x=>slug.test(x.slug)&&dateOk(x.date)&&[x.kind,x.title,x.description].every(v=>typeof v==="string"&&v.trim())&&typeof x.markdown==="string"&&x.markdown.trim()&&typeof x.html==="string")) throw Error("Invalid or duplicate posts.");
  const byDate=[...all].sort((a,b)=>b.date.localeCompare(a.date));
  const featured=all.find(x=>x.slug===data.featured);
  if(!featured)throw Error("Missing featured post.");
@@ -32,13 +34,13 @@ function render(data, css, brand) {
  const url=p=>"/writing/"+p.slug+"/";
  const link=(href,txt,cl="")=>`<a${cl?` class="${cl}"`:""} href="${e(href)}">${e(txt)}</a>`;
  const year=byDate[0].date.slice(0,4);
- function layout({title,description,path,tab,body}) {
+ function layout({title,description,path,tab,body,hasMath=false}) {
   const full=title?`${title} · ${name}`:name;
   return `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(full)}</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#F4F1EA">
 <link rel="canonical" href="${origin}${path}"><meta property="og:type" content="${path.startsWith("/writing/")&&path!=="/writing/"?"article":"website"}"><meta property="og:title" content="${e(full)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${origin}${path}">
-<link rel="alternate" type="application/rss+xml" title="${name}" href="/feed.xml"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"></head>
+<link rel="alternate" type="application/rss+xml" title="${name}" href="/feed.xml"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css">${hasMath?'<link rel="stylesheet" href="/math/katex.min.css">':""}</head>
 <body><a class="skip" href="#main">Skip to content</a><header><div class="wrap sitebar"><a class="wordmark" href="/"><img src="/logo.svg" alt="Aditya Talks" width="1380" height="264"></a><nav aria-label="Main navigation"><a href="/writing/"${tab==="writing"?' aria-current="page"':""}>Writing</a><a href="/about/"${tab==="about"?' aria-current="page"':""}>About</a></nav></div></header>
 <main id="main" class="wrap">${body}</main>
 <footer><div class="wrap"><p>Aditya Soni · Delhi · ${year}</p><p>${link("/feed.xml","RSS")} &nbsp; ${link(gh,"GitHub")} &nbsp; ${link("mailto:"+email,"Email")}</p></div></footer></body></html>`;
@@ -53,7 +55,7 @@ function render(data, css, brand) {
  page("/writing/",{title:"Writing",description:"Essays and shorter notes by Aditya Soni, in reverse chronological order.",tab:"writing",body:`<div class="reading"><p class="eyebrow">The archive</p><h1>Writing</h1><p class="standfirst">Learning in public, without pretending the ideas are finished.</p><ul class="archive">${byDate.map(p=>card(p,2)).join("\n")}</ul></div>`});
  for(const p of byDate){
   const i=all.indexOf(p), next=all[(i+1)%all.length];
-  page(url(p),{title:p.title,description:p.description,body:`<article class="reading">${meta(p)}<h1>${e(p.title)}</h1><p class="standfirst">${e(p.description)}</p>${p.archive?`<p class="annotation">${e(p.archive)}</p>`:""}<div class="prose">${p.paragraphs.map(s=>`<p>${e(s)}</p>`).join("\n")}</div><aside class="next" aria-label="Next read"><p class="eyebrow">Read next</p><h2>${link(url(next),next.title+" →")}</h2></aside></article>`});
+  page(url(p),{title:p.title,description:p.description,hasMath:p.html.includes('class="katex"'),body:`<article class="reading">${meta(p)}<h1>${e(p.title)}</h1><p class="standfirst">${e(p.description)}</p>${p.archive?`<p class="annotation">${e(p.archive)}</p>`:""}<div class="prose">${p.html.trimEnd()}</div><aside class="next" aria-label="Next read"><p class="eyebrow">Read next</p><h2>${link(url(next),next.title+" →")}</h2></aside></article>`});
  }
  const projects=data.projects.map(p=>`<li><p class="meta">${e(p.label)}</p><h3>${link(p.url,p.title)}</h3><p>${e(p.description)}</p></li>`).join("");
  page("/about/",{title:"About",description:"About Aditya Soni, with selected projects and résumé.",tab:"about",body:`<div class="reading"><p class="eyebrow">About</p><h1>Aditya Soni</h1><div class="prose"><p>I’m Aditya, a computer science student at Hansraj College. This is where I write about what I’m learning, the things I’m building, and the questions I’m still working through.</p></div><section><h2>Two things I’m building</h2><ul class="about-list">${projects}</ul></section><p class="quiet">${link("/resume/","Résumé")} &nbsp; · &nbsp; ${link(gh,"GitHub")} &nbsp; · &nbsp; ${link("mailto:"+email,"Email")}</p></div>`});
@@ -61,7 +63,7 @@ function render(data, css, brand) {
  out["404.html"]=layout({title:"Not found",description:"Page not found.",path:"/404",body:`<div class="reading"><h1>That page isn’t here.</h1><p>${link("/writing/","Browse the writing archive")}</p></div>`});
  out["resume.pdf"]=publicResumePdf(data.projects);
  out["style.css"]=css;
- Object.assign(out,brand);
+ Object.assign(out,assets);
  out["robots.txt"]=`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`;
  const pages=["/","/writing/","/about/","/resume/",...byDate.map(url)];
  out["sitemap.xml"]=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(p=>`<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>\n`;
@@ -73,9 +75,14 @@ function validate(out) {
  const htmls=Object.entries(out).filter(([p])=>p.endsWith(".html"));
  for(const [p,h] of htmls){
   if((h.match(/<h1(?: |>)/g)||[]).length!==1||!h.includes('href="#main"')||!h.includes('id="main"'))throw Error("Heading/accessibility issue: "+p);
-  for(const [,href] of h.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
-   const target=href.endsWith("/")?href.slice(1)+"index.html":href.slice(1);
-   if(!Object.hasOwn(out,target))throw Error(`Broken ${p}: ${href}`);
+  for(const [,href] of h.matchAll(/(?:href|src)="([^"]*)"/g)){
+   if(!href || href.startsWith("#"))continue;
+   const location=new URL("/"+p.replace(/index\.html$/, ""), "https://adityatalks.dev");
+   const destination=new URL(href.replace(/&amp;/g,"&"),location);
+   if(destination.origin!==location.origin)continue;
+   const path=decodeURIComponent(destination.pathname).slice(1);
+   const target=path===""||path.endsWith("/")?path+"index.html":path;
+   if(!Object.hasOwn(out,target)&&!Object.hasOwn(out,path+"/index.html")&&!(p==="404.html"&&path==="404"))throw Error(`Broken ${p}: ${href}`);
   }
   if(!h.includes('src="/logo.svg"')||!h.includes('href="/mark.svg"')||!h.includes('href="/favicon.ico"')||!h.includes('href="/apple-touch-icon.png"'))throw Error("Missing brand assets: "+p);
   if(p.startsWith("writing/")&&p!=="writing/index.html"&&(h.match(/aria-label="Next read"/g)||[]).length!==1)throw Error("Missing next article: "+p);
@@ -85,9 +92,16 @@ function validate(out) {
 }
 
 const data = JSON.parse(await readFile(new URL("content.json", import.meta.url), "utf8"));
+data.posts = await loadArticles(fileURLToPath(new URL("articles/", import.meta.url)), data.readingOrder ?? []);
 const css = await readFile(new URL("style.css", import.meta.url), "utf8");
 const brand = Object.fromEntries(await Promise.all([["logo.svg","logo.svg"],["mark.svg","favicon.svg"],["favicon.ico","favicon.ico"],["apple-touch-icon.png","apple-touch-icon.png"]].map(async ([path, source]) => [path, await readFile(new URL("brand/"+source, import.meta.url))])));
-const output = render(data, css, brand);
+const assets = { ...brand, ...await loadImages(fileURLToPath(new URL("images/", import.meta.url))) };
+const require = createRequire(import.meta.url);
+const mathDir = dirname(require.resolve("katex/dist/katex.min.css"));
+assets["math/katex.min.css"] = await readFile(join(mathDir,"katex.min.css"));
+assets["math/LICENSE.txt"] = await readFile(join(mathDir,"..","LICENSE"));
+for (const filename of await readdir(join(mathDir,"fonts"))) assets["math/fonts/"+filename] = await readFile(join(mathDir,"fonts",filename));
+const output = render(data, css, assets);
 validate(output);
 if (!process.argv.includes("--check")) {
  const base = fileURLToPath(new URL("dist/", import.meta.url));

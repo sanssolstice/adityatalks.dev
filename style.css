@@ -3,3 +3,18 @@
 @media(max-width:48rem){.hero{grid-template-columns:minmax(0,1fr)}.art{display:none}.posts{grid-template-columns:1fr;gap:0}.posts li{padding:.9rem 0 1rem}.section{padding:2rem 0 2.7rem}.intro{padding-top:1.6rem}}
 @media(max-width:28rem){.wrap{width:calc(100% - 2rem)}.intro{align-items:flex-start;flex-direction:column;gap:.28rem}.section-head{align-items:flex-start;flex-direction:column}.meta{letter-spacing:.07em}.reading h1{overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{header,footer,.skip,.screen-only{display:none}.reading{max-width:none;padding:0}body{background:white;color:black}a{color:black}}
+
+/* Article Markdown — deliberately uses the existing editorial palette and type. */
+.prose h2,.prose h3,.prose h4,.prose h5,.prose h6{margin:2em 0 .65em;line-height:1.2}
+.prose h2{font-size:clamp(1.65rem,3.5vw,2.2rem)}.prose h3{font-size:clamp(1.35rem,2.8vw,1.7rem)}
+.prose h4,.prose h5,.prose h6{font:600 1.1em/1.35 var(--serif)}
+.prose ul,.prose ol{padding-inline-start:1.6em;margin:0 0 1.25em}.prose li{padding-inline-start:.15em;margin:.3em 0}
+.prose li p{margin:.35em 0}.prose blockquote{margin:1.5em 0;padding:.1em 0 .1em 1em;border-left:3px solid var(--olive);color:var(--muted)}.prose blockquote p:last-child{margin-bottom:0}
+.prose img{display:block;max-width:100%;height:auto;margin:1.4em auto}.prose a{overflow-wrap:anywhere}
+.prose hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+.prose code{font: .82em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;background:var(--white);padding:.12em .25em;border-radius:3px}
+.prose pre{margin:1.4em 0;padding:1rem 1.15rem;background:var(--white);border:1px solid var(--line);overflow:auto;line-height:1.55;tab-size:4}
+.prose pre code{display:block;padding:0;background:none;white-space:pre;overflow-wrap:normal;font-size:.82em}
+.prose .table-scroll{margin:1.5em 0;overflow-x:auto;max-width:100%}.prose table{width:100%;border-collapse:collapse;font: .83em/1.55 var(--sans);text-align:left}.prose th,.prose td{padding:.6em .8em;border-bottom:1px solid var(--line);vertical-align:top}.prose th{background:var(--white);font-weight:600}
+.prose eqn,.prose .katex-display{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden}.prose .katex-display{padding:.3em 0}
+@media print{.prose pre,.prose .table-scroll,.prose eqn,.prose .katex-display{overflow:visible}}
